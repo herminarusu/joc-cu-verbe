@@ -1,0 +1,565 @@
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Chestionar interactiv despre verb pentru clasa a VI-a, cu 15 întrebări de dificultate progresivă.">
+  <title>Chestionar – Verbul | Clasa a VI-a</title>
+  <style>
+    :root {
+      --ink: #1f2937;
+      --muted: #64748b;
+      --primary: #4338ca;
+      --primary-dark: #3730a3;
+      --pale: #eef2ff;
+      --border: #dbe3f0;
+      --good: #15803d;
+      --bad: #b91c1c;
+      --surface: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px;
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(135deg, #dbeafe, #ede9fe);
+    }
+    .container { width: min(860px, 100%); margin: 0 auto; }
+    header {
+      padding: 28px 22px;
+      color: white;
+      text-align: center;
+      background: var(--primary);
+      border-radius: 20px;
+      box-shadow: 0 10px 24px #312e8125;
+    }
+    header h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 4vw, 2.25rem); }
+    header p { margin: 6px 0 0; }
+    .meta { opacity: .9; font-size: .95rem; }
+    .status-row, .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .status-row { margin: 22px 2px 9px; font-weight: 650; }
+    .progress-track {
+      height: 12px;
+      overflow: hidden;
+      background: #ffffffb8;
+      border-radius: 999px;
+    }
+    .progress-bar {
+      width: 0;
+      height: 100%;
+      background: #16a34a;
+      border-radius: inherit;
+      transition: width .25s ease;
+    }
+    .question-card, .result-card {
+      margin-top: 18px;
+      padding: clamp(20px, 4vw, 30px);
+      background: var(--surface);
+      border: 1px solid #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 8px 24px #1e293b12;
+    }
+    .level {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 6px 10px;
+      color: var(--primary-dark);
+      background: var(--pale);
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .03em;
+      text-transform: uppercase;
+    }
+    .question-card h2 {
+      margin: 0 0 20px;
+      font-size: clamp(1.15rem, 3vw, 1.4rem);
+      line-height: 1.45;
+    }
+    .answers { display: grid; gap: 11px; }
+    .answer {
+      width: 100%;
+      padding: 14px 15px;
+      color: var(--ink);
+      text-align: left;
+      font: inherit;
+      line-height: 1.4;
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, transform .15s;
+    }
+    .answer:hover:not(:disabled) {
+      background: #eef2ff;
+      border-color: #818cf8;
+    }
+    .answer:focus-visible, button:focus-visible {
+      outline: 3px solid #a5b4fc;
+      outline-offset: 2px;
+    }
+    .answer.selected {
+      background: #e0e7ff;
+      border-color: var(--primary);
+    }
+    .answer:disabled { cursor: default; opacity: 1; }
+    button.action {
+      padding: 12px 19px;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      background: var(--primary);
+      border: 0;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+    button.action:hover:not(:disabled) { background: var(--primary-dark); }
+    button.action:disabled { opacity: .45; cursor: not-allowed; }
+    .nav-row { margin-top: 18px; }
+    .nav-left, .nav-right { display: flex; gap: 10px; }
+    .hint { margin: 16px 0 0; color: var(--muted); font-size: .92rem; }
+    .result-card { display: none; }
+    .result-card h2 { margin-top: 0; }
+    .score {
+      margin: 8px 0;
+      color: var(--primary);
+      font-size: clamp(2.2rem, 7vw, 3.2rem);
+      font-weight: 850;
+    }
+    .message { color: var(--muted); }
+    .review { margin-top: 24px; text-align: left; }
+    .review-item {
+      padding: 15px 0;
+      border-top: 1px solid var(--border);
+    }
+    .review-item h3 { margin: 0 0 8px; font-size: 1rem; }
+    .review-item p { margin: 5px 0; line-height: 1.5; }
+    .correct { color: var(--good); font-weight: 700; }
+    .incorrect { color: var(--bad); font-weight: 700; }
+    .result-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+    }
+    .small-note {
+      margin-top: 22px;
+      color: var(--muted);
+      text-align: center;
+      font-size: .85rem;
+    }
+    @media (max-width: 520px) {
+      body { padding: 14px 10px; }
+      header { padding: 23px 15px; }
+      .status-row { font-size: .9rem; }
+      .nav-row { align-items: stretch; }
+      .nav-left, .nav-right { flex: 1; }
+      .nav-row button {
+        flex: 1;
+        padding: 11px 9px;
+        font-size: .92rem;
+      }
+    }
+    @media print {
+      body { background: white; padding: 0; }
+      header, .progress-track, .status-row, .nav-row,
+      .result-actions, .small-note { display: none !important; }
+      .container { width: 100%; }
+      .result-card {
+        display: block !important;
+        box-shadow: none;
+        border: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>📚 Verbul – clasa a VI-a</h1>
+      <p>Chestionar interactiv de limba și literatura română</p>
+      <p class="meta">15 întrebări · dificultate progresivă · punctaj și explicații</p>
+    </header>
+
+    <section aria-label="Progresul chestionarului">
+      <div class="status-row">
+        <span id="counter">Întrebarea 1 din 15</span>
+        <span id="answered">Răspunsuri: 0/15</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-bar" id="progress"></div>
+      </div>
+    </section>
+
+    <section id="quiz-area" class="question-card" aria-live="polite">
+      <div id="level" class="level"></div>
+      <h2 id="question"></h2>
+      <div id="answers" class="answers"></div>
+      <p class="hint">
+        Alege un singur răspuns. Poți reveni la întrebările anterioare înainte de finalizare.
+      </p>
+    </section>
+
+    <div class="nav-row" id="navigation">
+      <div class="nav-left">
+        <button class="action" id="prev" type="button">← Înapoi</button>
+      </div>
+      <div class="nav-right">
+        <button class="action" id="next" type="button">Următoarea →</button>
+      </div>
+    </div>
+
+    <section id="result" class="result-card" aria-live="polite">
+      <h2>Ai terminat chestionarul! 🎉</h2>
+      <div class="score" id="score"></div>
+      <p class="message" id="message"></p>
+      <div class="review" id="review"></div>
+      <div class="result-actions">
+        <button class="action" id="restart" type="button">↻ Reia chestionarul</button>
+        <button class="action" id="print" type="button">Tipărește rezultatul</button>
+      </div>
+    </section>
+
+    <p class="small-note">Succes! Citește cu atenție fiecare cerință.</p>
+  </main>
+
+  <script>
+    const questions = [
+      {
+        level: "Nivelul 1 · Începător",
+        question: "1. Ce exprimă, de regulă, verbul?",
+        options: [
+          "O ființă, un obiect sau un fenomen",
+          "O acțiune, o stare sau existența",
+          "O însușire a unui obiect",
+          "Un număr sau o cantitate"
+        ],
+        correct: 1,
+        explanation: "Verbul exprimă acțiunea, starea sau existența."
+      },
+      {
+        level: "Nivelul 1 · Începător",
+        question: "2. Care dintre următoarele cuvinte este verb?",
+        options: ["Frumos", "Copil", "Aleargă", "Verde"],
+        correct: 2,
+        explanation: "«Aleargă» denumește o acțiune, deci este verb."
+      },
+      {
+        level: "Nivelul 1 · Începător",
+        question: "3. Care este forma de infinitiv a verbului «citește»?",
+        options: ["Citit", "A citi", "Citind", "Citesc"],
+        correct: 1,
+        explanation: "Infinitivul este forma de dicționar a verbului; aici, «a citi»."
+      },
+      {
+        level: "Nivelul 2 · Ușor",
+        question: "4. Cărui grup de conjugare îi aparține verbul «a cânta»?",
+        options: [
+          "Conjugarea I",
+          "Conjugarea a II-a",
+          "Conjugarea a III-a",
+          "Conjugarea a IV-a"
+        ],
+        correct: 0,
+        explanation: "Verbul «a cânta» se termină în «-a» la infinitiv și aparține conjugării I."
+      },
+      {
+        level: "Nivelul 2 · Ușor",
+        question: "5. Ce persoană și ce număr are verbul «mergem»?",
+        options: [
+          "Persoana I, singular",
+          "Persoana a II-a, plural",
+          "Persoana I, plural",
+          "Persoana a III-a, plural"
+        ],
+        correct: 2,
+        explanation: "Forma «mergem» poate fi înlocuită cu «noi mergem»: persoana I, numărul plural."
+      },
+      {
+        level: "Nivelul 2 · Mediu",
+        question: "6. La ce timp este verbul din enunțul «Maria a desenat un peisaj»?",
+        options: ["Prezent", "Imperfect", "Perfect compus", "Viitor"],
+        correct: 2,
+        explanation: "Forma «a desenat» este alcătuită din auxiliarul «a avea» și participiu; este la perfect compus."
+      },
+      {
+        level: "Nivelul 2 · Mediu",
+        question: "7. La ce mod este verbul din structura «să înveți»?",
+        options: ["Indicativ", "Conjunctiv", "Imperativ", "Infinitiv"],
+        correct: 1,
+        explanation: "Structura «să înveți» este la modul conjunctiv."
+      },
+      {
+        level: "Nivelul 3 · Mediu",
+        question: "8. Care propoziție conține un verb la modul imperativ?",
+        options: [
+          "Tu citești o carte.",
+          "Aș citi o carte.",
+          "Citește cartea!",
+          "Să citești cartea."
+        ],
+        correct: 2,
+        explanation: "«Citește!» exprimă un îndemn și este la modul imperativ."
+      },
+      {
+        level: "Nivelul 3 · Mediu",
+        question: "9. În enunțul «Copiii alergau prin parc», la ce timp este verbul «alergau»?",
+        options: [
+          "Indicativ, imperfect",
+          "Indicativ, perfect compus",
+          "Conjunctiv, prezent",
+          "Indicativ, viitor"
+        ],
+        correct: 0,
+        explanation: "«Alergau» este la modul indicativ, timpul imperfect."
+      },
+      {
+        level: "Nivelul 3 · Dificil",
+        question: "10. Care este forma de viitor a verbului «a merge», la persoana I, singular?",
+        options: ["Voi merge", "Vei merge", "Va merge", "Vom merge"],
+        correct: 0,
+        explanation: "Persoana I, singular se recunoaște prin subiectul «eu»: «eu voi merge»."
+      },
+      {
+        level: "Nivelul 4 · Dificil",
+        question: "11. Care dintre următoarele verbe aparține conjugării a IV-a?",
+        options: ["A lucra", "A vedea", "A merge", "A dormi"],
+        correct: 3,
+        explanation: "«A dormi» are infinitivul terminat în «-i» și aparține conjugării a IV-a."
+      },
+      {
+        level: "Nivelul 4 · Dificil",
+        question: "12. În enunțul «Aș fi plecat mai devreme», la ce mod și timp este forma verbală «aș fi plecat»?",
+        options: [
+          "Indicativ, perfect compus",
+          "Conjunctiv, prezent",
+          "Condițional-optativ, perfect",
+          "Indicativ, mai-mult-ca-perfect"
+        ],
+        correct: 2,
+        explanation: "Forma «aș fi plecat» este la modul condițional-optativ, timpul perfect."
+      },
+      {
+        level: "Nivelul 4 · Avansat",
+        question: "13. În enunțul «Dorind să câștige, sportivul se antrena zilnic», care formă verbală este la modul conjunctiv?",
+        options: ["Dorind", "Să câștige", "Se antrena", "Zilnic"],
+        correct: 1,
+        explanation: "«Să câștige» este la conjunctiv. «Dorind» este gerunziu, iar «se antrena» este la indicativ, imperfect."
+      },
+      {
+        level: "Nivelul 5 · Expert",
+        question: "14. În enunțul «Dacă aș fi știut adevărul, ți l-aș fi spus», câte forme verbale sunt la condițional-optativ, timpul perfect?",
+        options: ["Una", "Două", "Trei", "Patru"],
+        correct: 1,
+        explanation: "Cele două forme sunt «aș fi știut» și «aș fi spus». Ambele sunt la condițional-optativ, timpul perfect."
+      },
+      {
+        level: "Nivelul 5 · Expert",
+        question: "15. Analizează verbul «văzuserăm» din enunțul «Noi văzuserăm filmul înainte de sosirea lor». Care variantă este corectă?",
+        options: [
+          "Indicativ, mai-mult-ca-perfect, persoana I, plural",
+          "Indicativ, perfect compus, persoana I, plural",
+          "Indicativ, imperfect, persoana a III-a, plural",
+          "Conjunctiv, perfect, persoana I, plural"
+        ],
+        correct: 0,
+        explanation: "«Văzuserăm» este la indicativ, timpul mai-mult-ca-perfect, persoana I, numărul plural; subiectul este «noi»."
+      }
+    ];
+
+    let current = 0;
+    let selected = Array(questions.length).fill(null);
+
+    const $ = (id) => document.getElementById(id);
+
+    function renderQuestion() {
+      const item = questions[current];
+
+      $("counter").textContent =
+        `Întrebarea ${current + 1} din ${questions.length}`;
+
+      $("answered").textContent =
+        `Răspunsuri: ${selected.filter(value => value !== null).length}/${questions.length}`;
+
+      $("progress").style.width =
+        `${((current + 1) / questions.length) * 100}%`;
+
+      $("level").textContent = item.level;
+      $("question").textContent = item.question;
+      $("answers").replaceChildren();
+
+      item.options.forEach((option, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className =
+          "answer" + (selected[current] === index ? " selected" : "");
+
+        button.textContent = `${String.fromCharCode(65 + index)}. ${option}`;
+
+        button.setAttribute(
+          "aria-pressed",
+          selected[current] === index ? "true" : "false"
+        );
+
+        button.addEventListener("click", () => {
+          selected[current] = index;
+          renderQuestion();
+        });
+
+        $("answers").appendChild(button);
+      });
+
+      $("prev").disabled = current === 0;
+
+      $("next").textContent =
+        current === questions.length - 1
+          ? "Finalizează ✓"
+          : "Următoarea →";
+    }
+
+    function goNext() {
+      if (selected[current] === null) {
+        alert("Alege un răspuns înainte de a continua.");
+        return;
+      }
+
+      if (current < questions.length - 1) {
+        current++;
+        renderQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function goPrevious() {
+      if (current > 0) {
+        current--;
+        renderQuestion();
+      }
+    }
+
+    function finishQuiz() {
+      const unanswered =
+        selected.filter(value => value === null).length;
+
+      if (unanswered > 0) {
+        alert(
+          `Mai ai ${unanswered} ${
+            unanswered === 1
+              ? "întrebare fără răspuns"
+              : "întrebări fără răspuns"
+          }.`
+        );
+        return;
+      }
+
+      const total = questions.reduce(
+        (sum, item, index) =>
+          sum + (selected[index] === item.correct ? 1 : 0),
+        0
+      );
+
+      const percentage =
+        Math.round((total / questions.length) * 100);
+
+      $("quiz-area").style.display = "none";
+      $("navigation").style.display = "none";
+      $("result").style.display = "block";
+
+      $("score").textContent =
+        `${total} / ${questions.length} puncte`;
+
+      let message;
+
+      if (total >= 14) {
+        message = "Excelent! Stăpânești foarte bine noțiunile despre verb.";
+      } else if (total >= 11) {
+        message = "Foarte bine! Ai cunoștințe solide despre verb.";
+      } else if (total >= 8) {
+        message = "Bine! Mai exersează noțiunile la care ai greșit.";
+      } else if (total >= 5) {
+        message = "Ai început bine. Recapitulează lecția și încearcă din nou.";
+      } else {
+        message = "Este nevoie de puțină recapitulare. Nu renunța, poți reuși!";
+      }
+
+      $("message").textContent =
+        `${message} Rezultat: ${percentage}%.`;
+
+      const review = document.createDocumentFragment();
+
+      questions.forEach((item, index) => {
+        const isCorrect = selected[index] === item.correct;
+
+        const article = document.createElement("article");
+        article.className = "review-item";
+
+        const heading = document.createElement("h3");
+        heading.textContent = item.question;
+
+        const status = document.createElement("p");
+        status.className = isCorrect ? "correct" : "incorrect";
+        status.textContent = isCorrect
+          ? "✓ Răspuns corect"
+          : "✗ Răspuns greșit";
+
+        const chosen = document.createElement("p");
+        chosen.textContent =
+          `Răspunsul tău: ${item.options[selected[index]]}`;
+
+        const correct = document.createElement("p");
+        correct.textContent =
+          `Răspuns corect: ${item.options[item.correct]}`;
+
+        const explanation = document.createElement("p");
+        explanation.textContent =
+          `Explicație: ${item.explanation}`;
+
+        article.append(
+          heading,
+          status,
+          chosen,
+          correct,
+          explanation
+        );
+
+        review.appendChild(article);
+      });
+
+      $("review").replaceChildren(review);
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function restartQuiz() {
+      current = 0;
+      selected = Array(questions.length).fill(null);
+
+      $("result").style.display = "none";
+      $("quiz-area").style.display = "block";
+      $("navigation").style.display = "flex";
+
+      renderQuestion();
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    $("prev").addEventListener("click", goPrevious);
+    $("next").addEventListener("click", goNext);
+    $("restart").addEventListener("click", restartQuiz);
+
+    $("print").addEventListener("click", () => window.print());
+
+    renderQuestion();
+  </script>
+</body>
+</html>
